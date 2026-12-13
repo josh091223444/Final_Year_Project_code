@@ -1,3 +1,6 @@
+import numpy as np
+from models import f, h
+
 class EKF:
     def __init__(self):
         self.x = np.array([0.0, 0.0, 0.0])
@@ -16,12 +19,9 @@ class EKF:
 
         x, y, theta = self.x
 
-        x_new = x + v * np.cos(theta) * dt
-        y_new = y + v * np.sin(theta) * dt
 
-        theta_new = theta + omega * dt
+        self.x = f(self.x, v, omega, dt)
 
-        self.x = np.array([x_new, y_new, theta_new])
 
         F = np.array([
             [1, 0, -v*np.sin(theta)*dt],
@@ -38,7 +38,7 @@ class EKF:
 ])
 
         z = gps
-        y = z - H @ self.x
+        y = z - h(self.x)
 
         S = H @ self.P @ H.T + self.R
         K = self.P @ H.T @ np.linalg.inv(S)
