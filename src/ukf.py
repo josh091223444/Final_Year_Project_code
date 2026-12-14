@@ -20,3 +20,12 @@ def sigma_points(x, P, alpha, beta, kappa):
     Wc[0] = Wm[0] + (1 - alpha**2 + beta)
 
     return points, Wm, Wc
+
+def unscented_transform(mean, P, g, alpha, beta, kappa):
+    points, Wm, Wc = sigma_points(mean, P, alpha, beta, kappa)
+    
+    Y = np.array([g(point) for point in points])
+    y_mean = np.sum(Wm[:, None] * Y, axis=0)
+    diff = Y - y_mean
+    y_cov = (Wc[:, None] * diff).T @ diff
+    return y_mean, y_cov
