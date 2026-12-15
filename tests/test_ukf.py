@@ -1,5 +1,6 @@
 import numpy as np
-from ukf import  unscented_transform
+from ukf import  unscented_transform, wrap_angle
+
 
 
 # Test 1 
@@ -40,3 +41,21 @@ def test_unscented_transform_nonlinear_vs_monte_carlo():
 
     assert np.allclose(ut_mean, mc_mean, atol=2e-3)
     assert np.allclose(ut_cov, mc_cov, atol=2e-3)
+
+
+# Test 3 - angle wrapping test 
+def test_wrap_angle_leaves_small_angles_alone():
+    assert np.isclose(wrap_angle(0.3), 0.3)
+
+def test_wrap_angle_wraps_large_positive_angles():
+    assert np.isclose(wrap_angle(3 * np.pi / 2), -np.pi / 2)
+
+def test_wrap_angle_wraps_large_negative_angles():
+    assert np.isclose(wrap_angle(-3 * np.pi / 2), np.pi / 2)
+
+def test_wrap_angle_full_turn_is_zero():
+    assert np.isclose(wrap_angle(2 * np.pi), 0.0, atol=1e-12)
+
+def test_wrap_angle_works_on_arrays():
+    result = wrap_angle(np.array([0.3, 3 * np.pi / 2]))
+    assert np.allclose(result, [0.3, -np.pi / 2])

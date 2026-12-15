@@ -29,3 +29,7 @@ def unscented_transform(mean, P, g, alpha, beta, kappa):
     diff = Y - y_mean
     y_cov = (Wc[:, None] * diff).T @ diff
     return y_mean, y_cov
+
+
+def wrap_angle(a):
+    return np.arctan2(np.sin(a), np.cos(a))
