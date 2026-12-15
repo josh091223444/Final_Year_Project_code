@@ -15,3 +15,28 @@ def test_unscented_transform ():
 
     assert np.allclose(y_mean, A @ mean)
     assert np.allclose(y_cov, A @ P @ A.T)
+
+# Test 2 - non linear testing 
+
+def test_unscented_transform_nonlinear_vs_monte_carlo():
+    mean = np.array([1.0, 2.0, 0.5])
+    P = np.array ([[0.4, 0.1, 0.0], [0.1, 0.3, 0.05], [0.0,0.05, 0.2]])
+    P_small = P * 0.1
+    alpha, beta, kappa = 1.0, 2.0, 0.0
+
+    g = lambda p: np.array([p[0]*np.cos(p[2]), p[0]*np.sin(p[2])])
+
+
+    ut_mean, ut_cov = unscented_transform(mean, P_small, g, alpha, beta, kappa)
+    
+    rng = np.random.default_rng(0)
+    samples = rng.multivariate_normal(mean, P_small, size=200000)
+    transformed = np.array([g(s) for s in samples])
+    mc_mean = np.mean(transformed, axis=0)
+    mc_cov = np.cov(transformed, rowvar=False)
+
+    print("mean difference:", ut_mean - mc_mean)
+    print("cov difference:\n", ut_cov - mc_cov)
+
+    assert np.allclose(ut_mean, mc_mean, atol=2e-3)
+    assert np.allclose(ut_cov, mc_cov, atol=2e-3)
