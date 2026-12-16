@@ -63,7 +63,8 @@ class UKF:
         diff = Y - x_pred
         diff[:, 2] = wrap_angle(diff[:, 2])
 
-       
+        self.P = (Wc[:, None] * diff).T @ diff + self.Q
+        self.x = x_pred
     def update(self, gps):
        
         H = np.array([
