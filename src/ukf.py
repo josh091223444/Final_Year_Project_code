@@ -1,5 +1,5 @@
 import numpy as np
-
+from models import f, h
 
 def sigma_points(x, P, alpha, beta, kappa):
     n = len(x)
@@ -33,3 +33,53 @@ def unscented_transform(mean, P, g, alpha, beta, kappa):
 
 def wrap_angle(a):
     return np.arctan2(np.sin(a), np.cos(a))
+
+class UKF:
+
+    def __init__(self):
+        self.x = np.array([0.0, 0.0, 0.0])
+        self.P = np.eye(3)
+        self.Q = np.array([
+            [0.1, 0, 0],
+            [0, 0.1, 0],
+            [0, 0, 0.05]
+        ])
+        self.R = np.array([
+            [0.5, 0],
+            [0, 0.5]
+        ])
+        self.alpha = 1.0
+        self.beta = 2.0
+        self.kappa = 0.0
+
+    def predict(self, v, omega, dt):
+        points, Wm, Wc = sigma_points(self.x, self.P, self.alpha, self.beta, self.kappa)
+
+        Y = np.array([f(p, v, omega, dt) for p in points])
+
+        x_pred = Wm @ Y
+        x_pred[2] = np.arctan2(Wm @ np.sin(Y[:, 2]), Wm @ np.cos(Y[:, 2]))
+
+        diff = Y - x_pred
+        diff[:, 2] = wrap_angle(diff[:, 2])
+
+       
+    def update(self, gps):
+       
+        H = np.array([
+            [1, 0, 0],
+            [0, 1, 0]
+        ])
+
+        z = gps
+        y = z - h(self.x)
+
+        S = H @ self.P @ H.T + self.R
+        K = self.P @ H.T @ np.linalg.inv(S)
+        self.x = self.x + K @ y
+
+        I = np.eye(3)
+        self.P = (I - K @ H) @ self.P
+
+    def state(self):
+        return self.x
