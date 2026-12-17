@@ -1,5 +1,6 @@
 import numpy as np
-from ukf import  unscented_transform, wrap_angle
+from ukf import  UKF, unscented_transform, wrap_angle
+from ekf import EKF 
 
 
 
@@ -59,3 +60,22 @@ def test_wrap_angle_full_turn_is_zero():
 def test_wrap_angle_works_on_arrays():
     result = wrap_angle(np.array([0.3, 3 * np.pi / 2]))
     assert np.allclose(result, [0.3, -np.pi / 2])
+
+
+def test_ukf_predict_matches_ekf_for_tiny_covariance():
+    ukf = UKF()
+    ekf = EKF()
+
+    start = np.array([0.0, 0.0, 0.5])
+    P0 = np.eye(3) * 1e-6
+    ukf.x, ekf.x = start.copy(), start.copy()
+    ukf.P, ekf.P = P0.copy(), P0.copy()
+
+    ukf.predict(v=1.0, omega=0.1, dt=0.1)
+    ekf.predict(v=1.0, omega=0.1, dt=0.1)
+
+    print("x difference:", ukf.x - ekf.x)
+    print("P difference: \n", ukf.P - ekf.P)
+
+    assert np.allclose(ukf.x, ekf.x, atol= 1e-6)
+    assert np.allclose(ukf.P, ekf.P, atol= 1e-10)
