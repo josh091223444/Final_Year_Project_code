@@ -79,3 +79,14 @@ def test_ukf_predict_matches_ekf_for_tiny_covariance():
 
     assert np.allclose(ukf.x, ekf.x, atol= 1e-6)
     assert np.allclose(ukf.P, ekf.P, atol= 1e-10)
+
+def test_ukf_predict_heading_wraps_across_pi():
+
+    ukf = UKF()
+    ukf.x = np.array([0.0, 0.0, 3.1])
+    ukf.P = np.eye(3) * 1e-6
+
+    ukf.predict(v=1.0, omega=1.0, dt=0.1)
+
+    assert np.isclose(ukf.x[2], wrap_angle(3.2), atol=1e-3)
+    assert np.abs(ukf.P).max() < 0.2
