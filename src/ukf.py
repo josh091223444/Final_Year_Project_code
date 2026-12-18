@@ -66,21 +66,23 @@ class UKF:
         self.P = (Wc[:, None] * diff).T @ diff + self.Q
         self.x = x_pred
     def update(self, gps):
+        points, Wm, Wc = sigma_points(self.x, self.P, self.alpha, self.beta, self.kappa)
+     
+        Z = np.array([h(p) for p in points])
+   
+        z_pred = Wm @ Z
        
-        H = np.array([
-            [1, 0, 0],
-            [0, 1, 0]
-        ])
-
-        z = gps
-        y = z - h(self.x)
-
-        S = H @ self.P @ H.T + self.R
-        K = self.P @ H.T @ np.linalg.inv(S)
-        self.x = self.x + K @ y
-
-        I = np.eye(3)
-        self.P = (I - K @ H) @ self.P
-
+        dz = Z - z_pred
+        S = (Wc[:,None] * dz).T @ dz + self.R
+   
+        dx = points - self.x 
+        dx[:, 2] = wrap_angle(dx[:, 2])
+        Pxz = (Wc[:, None] * dx).T @ dz 
+   
+        K = Pxz @ np.linalg.inv(S)
+        self.x = self.x + K @ (gps - z_pred)
+        self.x[2] = wrap_angle(self.x[2])
+        self.P =  self.P - K @ S @ K.T
+       
     def state(self):
         return self.x

@@ -90,3 +90,21 @@ def test_ukf_predict_heading_wraps_across_pi():
 
     assert np.isclose(ukf.x[2], wrap_angle(3.2), atol=1e-3)
     assert np.abs(ukf.P).max() < 0.2
+
+def test_ukf_update_matches_ekf_for_linear_measurement():
+    ukf = UKF()
+    ekf = EKF()
+    x0 = np.array([1.0, 2.0, 0.5])
+    P0 = np.array([[0.4, 0.1, 0.0], [0.1, 0.3, 0.05], [0.0, 0.05, 0.2]])
+    gps = np.array([1.3,1.8])
+    ukf.x, ekf.x = x0.copy(), x0.copy()
+    ukf.P, ekf.P = P0.copy(), P0.copy()
+
+    ukf.update(gps)
+    ekf.update(gps)
+
+    print("x difference:", ukf.x - ekf.x)
+    print("P difference:\n", ukf.P - ekf.P)
+
+    assert np.allclose(ukf.x, ekf.x, atol=1e-10)
+    assert np.allclose(ukf.P, ekf.P, atol=1e-10)
